@@ -12,6 +12,7 @@ export function WalletChip() {
   const { disconnect } = useDisconnect();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return <span className="h-9 w-24" />;
 
@@ -23,6 +24,9 @@ export function WalletChip() {
         </button>
         {open && (
           <div className="absolute right-0 top-11 w-48 rounded-xl border border-line-strong bg-ink-2 p-1 text-[14px]">
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(address); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-ink-3">
+              {copied ? "Copied" : "Copy address"}
+            </button>
             <a href={`/c/${address}`} className="block rounded-lg px-3 py-2 hover:bg-ink-3">My share page</a>
             <button type="button" onClick={() => { disconnect(); setOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-fg-2 hover:bg-ink-3">
               Sign out
