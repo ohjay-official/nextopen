@@ -366,8 +366,8 @@ contract NextOpen is Ownable2Step {
     function voidNoTrading(uint32 day, uint80[] calldata lastRoundBeforeOpen) external {
         uint256 st = settleTime(day);
         if (block.timestamp < st) revert TooEarly();
+        if (closedProven[day]) return; // idempotent, so it is safe to bundle in front of a player's calls
         if (openProven[day]) revert MarketWasOpen();
-        if (closedProven[day]) revert MarketWasClosed();
         uint256 ot = openTime(day);
         uint256 len = _stocks.length;
         uint256 enabledCount;

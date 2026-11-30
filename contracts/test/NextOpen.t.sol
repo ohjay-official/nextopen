@@ -541,8 +541,8 @@ contract NextOpenVoidTest is BaseTest {
         uint80[] memory h = _hints();
         vm.expectRevert(NextOpen.NotPending.selector);
         no.settle(0, MON, r0);
-        vm.expectRevert(NextOpen.MarketWasClosed.selector);
-        no.voidNoTrading(MON, h);
+        no.voidNoTrading(MON, h); // idempotent: a second void is a no-op, never a revert
+        assertTrue(no.closedProven(MON));
         vm.expectRevert(NextOpen.MarketWasClosed.selector);
         no.proveOpen(MON, 0, r0);
     }
