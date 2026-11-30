@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* NextOpen. Direction: exact, brisk, a little cheeky. World: the opening bell and the exchange
+   departure board. Graphite surfaces, brass for the bell, green/red only for up/down. */
+@theme {
+  --color-ink-0: #0f0f10;
+  --color-ink-1: #141415;
+  --color-ink-2: #19191b;
+  --color-ink-3: #232325;
+  --color-line: rgb(237 237 237 / 0.08);
+  --color-line-strong: rgb(237 237 237 / 0.14);
+  --color-fg: #ededed;
+  --color-fg-2: #a1a1a6;
+  --color-fg-3: #85858b;
+  --color-brass: #d9a441;
+  --color-up: #4cc38a;
+  --color-down: #e5484d;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body { background: var(--color-ink-1); color: var(--color-fg); font-family: var(--font-sans); }
+.tnum { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 360ms var(--ease-out) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
