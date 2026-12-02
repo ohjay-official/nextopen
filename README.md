@@ -73,7 +73,7 @@ Where others are stronger: Brail Market and StockRip have been live longer; Stoc
 | `NextOpenBadge.sol`: soulbound ERC-1155, Merkle claim, onchain SVG | Done, tested |
 | App: board, results, Open and Holders leaderboards, my streak, share page with streak card, badges, how it works, privacy, owner tools, phone deploy | Done, builds; runs against live mainnet prices before deploy |
 | Passkey sign-in (Base Account), batched one-tap calls, Builder Code suffix | Done in code; needs the Builder Code (see [`HANDOFF.md`](HANDOFF.md)) |
-| Base Sepolia testnet deploy | Waiting for test ETH. The local rehearsal on a Sepolia fork passes |
+| Base Sepolia testnet deploy | Done 2 Dec: `NextOpen` `0xdf2b7a267bBfC0E4749202502BF7F372aeD7BB8f`, `NextOpenBadge` `0x07721Eb16a53f3244D2c3F082B471E7b9f147b07` (mock feeds and tokens, addresses in [`contracts/deployments/base-sepolia.json`](contracts/deployments/base-sepolia.json)). Served by Vercel Preview builds only; production stays on Base mainnet |
 | Base mainnet deploy | Planned Thu 3 Dec 2026 |
 
 ## Check It Yourself
