@@ -20,10 +20,10 @@ Sources for facts in this file: `event.md`, `research.md`, and fresh checks run 
 | 6 | Settlement point | Price **30 min after the opening bell** (10:00 AM ET = 4:00 PM Lagos), compared with the feed price **at the moment you called** | The feed only updates on a 0.5% move, so the exact bell print can arrive late; at +30 min, 11 or 12 of 12 feeds had already updated on every trading day checked (§4.4) |
 | 7 | Calls lock | At the opening bell (9:30 AM ET = 3:30 PM Lagos) | Simple story: "calls lock at the bell, results 30 minutes later" |
 | 8 | Scoring | +1 right, -1 wrong, 0 flat, void ignored | Random spamming scores about zero, so the leaderboard rewards skill, which keeps it a skill game and not a lottery |
-| 9 | Settlement trigger | Permissionless `settle()` that anyone can call with a round-id proof; the app bundles it into the next player's call (one tap, gas sponsored); Oh-Jay has a 1-tap backup in /admin | No hot keeper key to manage or leak, and every settle is a real onchain action |
+| 9 | Settlement trigger | Permissionless `settle()` that anyone can call with a round-id proof; the app bundles it into the next player's call (one tap, gas paid by that player); Oh-Jay has a 1-tap backup in /admin | No hot keeper key to manage or leak, and every settle is a real onchain action |
 | 10 | Void detection | Fully onchain: scheduled NYSE holiday calendar + "no feed traded" proof + stale-feed rule + multiplier-changed rule; admin void only as a disclosed emergency | Matches the locked "void on holidays and corporate-action pauses" without trusting a server |
-| 11 | Wallet | Coinbase Smart Wallet via Base Account SDK (`@base-org/account`), "Sign in with Base" passkey; other wallets allowed but pay their own gas | No app install, no seed phrase, works in a phone browser, and it's the only wallet the free CDP paymaster can sponsor |
-| 12 | Gas | CDP Paymaster on Base mainnet with free signup credits, hard global cap; apply for Base Gasless credits | Makes the game truly free to play, which matters for both onboarding and the "no consideration, so not betting" argument |
+| 11 | Wallet | Coinbase Smart Wallet via Base Account SDK (`@base-org/account`), "Sign in with Base" passkey; other wallets allowed but pay their own gas | No app install, no seed phrase, works in a phone browser, and its batched calls let settle + call share one confirmation |
+| 12 | Gas | **No paymaster.** Players pay their own Base gas (a fraction of a cent per call). *Revised 2 Dec: the Coinbase Developer Platform signup was blocked by a captcha, and sponsored gas is not a judging requirement.* | The game stays free to enter (no stake, no fee to NextOpen, and gas goes to the network, not to us), so the "no consideration, so not betting" argument still holds |
 | 13 | Builder Codes | Yes, on every write (ERC-8021 `dataSuffix`) + register the app on Base Dashboard | Base attributes and shows usage by Builder Code (App Leaderboards, Dashboard); it's how our traction becomes visible to Base |
 | 14 | Mini app | **No.** Register a standard web app on Base Dashboard instead | Base retired MiniKit and mini apps; Coinbase Wallet (ex Base App) now opens normal web apps in its browser (docs, §4.3) |
 | 15 | x402 | **No** | x402 charges per API call; NextOpen is free, so a paywall cuts traction and adds a cash flow that makes the game look like betting |
@@ -51,13 +51,13 @@ What they gain, concretely: a daily, provable track record of their market calls
 
 1. **Land** on `nextopen.vercel.app` with no wallet: today's board (12 stocks, live feed price, "updated 14 min ago" or "market closed, price held since Fri 10:00 PM"), countdown to the bell in local time, the live leaderboards, and yesterday's results. (Judges' no-wallet path.)
 2. **Call:** tap ▲ or ▼ on one or more stocks. Tap "Lock my calls".
-3. **Sign in** (first time only): "Sign in with Base" passkey, which creates a Coinbase Smart Wallet in about 10 s. No app, no seed phrase, no ETH.
-4. **One confirmation, $0 gas:** a single batched, paymaster-sponsored transaction does `settleMany(...)` for any sessions now ready (the "reveal") and `callMany(...)` for today. Builder Code suffix attached.
+3. **Sign in** (first time only): "Sign in with Base" passkey, which creates a Coinbase Smart Wallet in about 10 s. No app, no seed phrase. (A few cents of ETH on Base is needed for gas on the first call.)
+4. **One confirmation:** a single batched transaction (the player pays a fraction of a cent of Base gas) does `settleMany(...)` for any sessions now ready (the "reveal") and `callMany(...)` for today. Builder Code suffix attached.
 5. **Locked screen:** "Locked: NVDA ▲ at $149.61. Calls lock 3:30 PM, results 4:00 PM Lagos time (10:00 AM New York)." Verified-holder chip if the wallet holds at least $0.20 of any supported Coinbase stock token.
 6. **Settle** (after 4:00 PM Lagos): anyone, usually the next player's batched tx or the Settle button on the results page, posts the round-id proof; the contract checks it against the Chainlink feed history and records UP, DOWN or VOID.
 7. **Result:** the player sees ✓ or ✗ per call, points (+1/-1), daily streak, and rank on Open and (if eligible) Holders boards.
 8. **Share:** "Post my streak card" opens X with the text pre-filled and a link whose preview is the card image (streak, week score, hit rate, last calls, tier). The player posts it themselves.
-9. **Weekly badge:** after Friday's settlement, Oh-Jay taps "Publish week" in /admin (posts a Merkle root). The top 10 of each board see "Claim your badge", one sponsored tap, and a soulbound ERC-1155 with an onchain SVG lands in their wallet.
+9. **Weekly badge:** after Friday's settlement, Oh-Jay taps "Publish week" in /admin (posts a Merkle root). The top 10 of each board see "Claim your badge", one tap, and a soulbound ERC-1155 with an onchain SVG lands in their wallet.
 10. **Come back tomorrow:** the streak only survives if they call again next trading day.
 
 Full-loop definition of done (Dec 3 target, Dec 5 hard): steps 1 to 8 work on **Base mainnet** for a brand-new user on a real phone, with a real settlement against the real Chainlink feed. Step 9 by Dec 5 (launch-week badge).
@@ -70,7 +70,7 @@ Full-loop definition of done (Dec 3 target, Dec 5 hard): steps 1 to 8 work on **
 Phone browser (Next.js app on Vercel)
   ├─ wagmi + viem + Base Account connector (passkey smart wallet)
   ├─ writes: NextOpen.callMany / settleMany / voidNoTrading, NextOpenBadge.claim
-  │     └─ wallet_sendCalls with paymasterService = /api/paymaster (proxy to CDP) + Builder Code dataSuffix
+  │     └─ wallet_sendCalls with Builder Code dataSuffix (player pays gas)
   └─ reads: /api/state (cached 60 s) and direct feed reads (latestRoundData) for live prices
 
 Vercel serverless routes
@@ -78,7 +78,6 @@ Vercel serverless routes
   ├─ /api/hints      → finds round-id proofs for settle/void (reads feed history), returns calldata args
   ├─ /api/og         → streak card PNG (next/og ImageResponse), versioned by ?d=YYYYMMDD
   ├─ /api/badge      → week winners + Merkle proofs (computed from /api/state, deterministic)
-  └─ /api/paymaster  → forwards only pm_getPaymasterStubData / pm_getPaymasterData to CDP; secret URL in env
 
 Base mainnet
   ├─ NextOpen.sol       (calls, sessions, settlement, voids, holiday calendar; holds no funds)
@@ -87,7 +86,7 @@ Base mainnet
   └─ CREATE2 deployer 0x4e59b44847b379578588920cA78FbF26c0B4956C (used for deployment from a smart wallet)
 ```
 
-**Where data lives (privacy):** everything game-related is public onchain by design: wallet address, calls, results. The app stores no database, no emails, no names, no cookies beyond wallet-connection state, and no analytics trackers. Vercel sees IPs in its request logs (stated on the privacy page). CDP sees the user operations it sponsors. The holder check reads one public token balance; the UI says so before the user calls.
+**Where data lives (privacy):** everything game-related is public onchain by design: wallet address, calls, results. The app stores no database, no emails, no names, no cookies beyond wallet-connection state, and no analytics trackers. Vercel sees IPs in its request logs (stated on the privacy page). The holder check reads one public token balance; the UI says so before the user calls.
 
 **Never does:** buy, sell, swap, hold or route any token or ETH; take deposits; pay cash or anything transferable; show company logos or imply endorsement by Coinbase, Chainlink or any listed company; claim shareholder rights; let the owner change a settled result; store any secret in the repo.
 
@@ -207,8 +206,8 @@ Void reasons: 1 NO_TRADING, 2 STALE_FEED (feed paused or frozen), 3 MULTIPLIER_C
 ### 5.4 Who settles (keeper decision)
 
 There is no keeper bot and no server hot key. Settlement is permissionless and time-insensitive (proofs use feed history, so settling 3 hours or 3 days late gives the same answer). It happens in three ways, in order:
-1. **Bundled reveal:** when any player locks new calls, the app asks `/api/hints` for every ready, unsettled session and prepends `settleMany` to the same sponsored batch. One tap, no extra cost to the player.
-2. **Results page button:** "Settle today's results" for anyone, gas sponsored.
+1. **Bundled reveal:** when any player locks new calls, the app asks `/api/hints` for every ready, unsettled session and prepends `settleMany` to the same batch. One tap, and a bundled reveal adds only a sliver of gas.
+2. **Results page button:** "Settle today's results" for anyone, the caller pays the gas.
 3. **Oh-Jay's backup:** /admin "Settle all", one tap after 4:00 PM Lagos on weekdays, scheduled in his routine for days with low traffic.
 
 ### 5.5 Badge contract `NextOpenBadge.sol`
@@ -245,10 +244,10 @@ There is no keeper bot and no server hot key. Settlement is permissionless and t
 |---|---|---|
 | Framework | Next.js latest stable (App Router) + TypeScript, Tailwind | Best supported on Vercel; `next/og` gives the card images for free |
 | Chain libs | wagmi v2 + viem ≥ 2.45 + `ox` (ERC-8021 helper) | Required for Builder Code `dataSuffix`; OnchainKit is retired |
-| Wallet | `@base-org/account` (Base Account / Coinbase Wallet SDK) via wagmi's `baseAccount` connector, "Sign in with Base". Secondary: injected wallets (MetaMask, Rabby, Coinbase Wallet extension) | Passkey smart wallet in a phone browser, no install; the CDP paymaster only sponsors smart accounts |
-| Batching | `useSendCalls` (EIP-5792) with capabilities `paymasterService: { url: "/api/paymaster" }` and `dataSuffix: { value: DATA_SUFFIX, optional: true }` | Settle + call in one tap; gas sponsored; attribution |
-| Gas sponsorship | CDP Paymaster (Base mainnet). Policy: allowlist only `NextOpen.callMany`, `settleMany`, `settle`, `voidNoTrading` and `NextOpenBadge.claim`; per-user limit 10 ops/day and $0.05/day; **global limit $2/day** | Free tier only; at an estimated $0.005 per op (Base gas 0.006 gwei today; measured for real in T5/T8), $2 covers about 400 ops/day |
-| Fallback if sponsorship fails | The tx is sent unsponsored; the UI explains "free gas is used up for today. You can pay about $0.01 in ETH or come back tomorrow" | Never a dead end (playbook §4) |
+| Wallet | `@base-org/account` (Base Account / Coinbase Wallet SDK) via wagmi's `baseAccount` connector, "Sign in with Base". Secondary: injected wallets (MetaMask, Rabby, Coinbase Wallet extension) | Passkey smart wallet in a phone browser, no install |
+| Batching | `useSendCalls` (EIP-5792) with capability `dataSuffix: { value: DATA_SUFFIX, optional: true }` | Settle + call in one tap; attribution |
+| Gas | Paid by the player in ETH on Base (about $0.005 per op at today's 0.006 gwei). No paymaster, no CDP account | Keeps the build free of third-party accounts and keys |
+| If the wallet has no ETH | The UI says the wallet needs a few cents of ETH on Base for network gas and to try again | Never a dead end (playbook §4) |
 | In-app browsers | Detect the X, WhatsApp and Telegram webviews (passkeys often fail there) and show "Open in your browser" with a copy-link button | Most traffic will come from X links (playbook §9) |
 | Time display | Every time shown in the user's local zone plus "(New York 9:30 AM)" | Lagos players see 3:30 PM / 4:00 PM |
 | Look | Dark, high contrast, big ▲▼ buttons ≥ 56 px, one primary action per screen, no purple gradients, no pill buttons, no emoji icons, no company logos (tickers in type only), no em dashes in copy | Oh-Jay's design rules + trademark safety |
@@ -265,7 +264,7 @@ Contract verification: Sourcify and Base Blockscout from my box (no API key need
 
 - **Source of truth:** `NextOpen.calls(i)`, `callsLength()`, `sessions(stockId, day)`.
 - `/api/state` reads new call indices in pages of 200 through Multicall3 (`0xcA11bde05977b3631167028862bE2a173976CA11`, verified present on Base) and every session referenced, then computes in memory: per-call result, weekly score per board, daily streak per player, hit rate, and the latest results. Response header `Cache-Control: s-maxage=60, stale-while-revalidate=300`, so Vercel's edge cache absorbs traffic.
-- RPC: CDP Node free endpoint (`BASE_RPC_URL`, secret), with `https://mainnet.base.org` as fallback, 8 s timeout and 2 retries.
+- RPC: optional private RPC (`BASE_RPC_URL`, secret) if set, otherwise `https://mainnet.base.org` (and an optional `BASE_RPC_FALLBACK_URL`), 8 s timeout and 2 retries.
 - No `eth_getLogs` anywhere, because Base runs 200 ms blocks (5 blocks/s), so log ranges get huge and public RPCs reject them. Array reads avoid that entirely.
 - `/api/hints` builds settle proofs: it walks `getRoundData` backwards from `latestRoundData` until it finds the round straddling `settleTime` (usually fewer than 10 reads), and the contract re-verifies everything.
 - **Streak** = consecutive trading sessions (skipping weekends and holidays) in which the player made at least 1 call.
@@ -299,7 +298,7 @@ Six winners in this exact shape (a consumer stock or onchain game loop) from `re
 | Stretch by Spreads | xStocks ethCC, 2nd | "Clean concept, clean execution": one loop | Yes, one loop: call, settle, card | Scope locked to the loop; no extra features before Dec 6 |
 | Coingift | Base Onchain Summer, Commerce | Simple, complete gifting loop on Base | Yes | none |
 | BasedCoffee | Base Onchain Summer, Payments + community-vote standout | Social loop that spreads itself | Yes through streak cards on X | The share card is in the full loop, not "polish" |
-| Pixotchi / BlueSocial | Base Onchain Summer, Gaming | Low-friction onchain play | Yes: passkey + sponsored gas | none |
+| Pixotchi / BlueSocial | Base Onchain Summer, Gaming | Low-friction onchain play | Yes: passkey wallet, player-paid gas | none |
 | Brail Market (current entry) | Live skill-based prediction market on mainnet | Live since mid-Nov | It has a head start | We beat it on a stock-specific holder tier and Chainlink-stock settlement; we can't beat it on age |
 | BANKR ALPHA HUNTER (current) | Human vs AI stock predictions, "no trading" | Non-trading predictions | Similar non-trading stance | Ours settles **onchain** against Coinbase's own feeds (theirs is SHA-256 hashes offchain) |
 | Maat (current) | Mainnet refusal "No · Market closed" | Made market hours visible | Yes: closed-market display + VOID on holidays | none |
@@ -312,7 +311,7 @@ Six winners in this exact shape (a consumer stock or onchain game loop) from `re
 
 | Prize | Enter? | One line |
 |---|---|---|
-| Base: Meme and Community Economies ($10k pool) | **Yes** | It can only exist on Base, because it settles on Coinbase's Chainlink stock-token feeds and verifies holdings of Coinbase B20 stock tokens, and both live only on Base mainnet; usage is attributed with Base Builder Codes and sponsored by Base's CDP paymaster |
+| Base: Meme and Community Economies ($10k pool) | **Yes** | It can only exist on Base, because it settles on Coinbase's Chainlink stock-token feeds and verifies holdings of Coinbase B20 stock tokens, and both live only on Base mainnet; usage is attributed with Base Builder Codes |
 | Build-in-public award ($6k, community vote) | **Yes** | Daily dated posts tagging @buildonbase (§17) |
 | Stonks Exchange ($25k), o1 ($10k), Feel.cash ($10k), Clanker ($2k), Sento ($3k), Hydropump (fee share), BaseStonk (listing perks) | **No** | All are token-launch rails; NextOpen launches no token, so it wouldn't be native |
 | Bankr ($1k, all tracks) | **No** | Bankr is a trading and launch agent; plugging NextOpen calls into it would be a generic integration and edge toward trading |
@@ -324,14 +323,14 @@ Six winners in this exact shape (a consumer stock or onchain game loop) from `re
 
 - Targets by submit-by (Sat 12 Dec, 12:59 AM Lagos): **≥ 75 unique wallets, ≥ 400 onchain calls, ≥ 15 verified-holder wallets, ≥ 2 settled weeks of badges**. Stretch: 200 wallets. These are targets, not claims; the README will show live counts from `/api/state`.
 - Channels (all drafts; Oh-Jay posts or sends): his X thread daily; streak cards posted by players; Base Dashboard listing (discovery inside Coinbase Wallet); a short "how to play" reply under @buildonbase Stocks Maxxing posts (his yes each time); Nigerian crypto group chats he already belongs to (he decides).
-- Honesty guard (rules §13): no self-farming, no extra wallets by Oh-Jay beyond the one burner, no paid engagement, no bots. The paymaster per-user cap and the "score > 0, ≥ 3 calls" badge rule keep farming pointless.
+- Honesty guard (rules §13): no self-farming, no extra wallets by Oh-Jay beyond the one burner, no paid engagement, no bots. The "score > 0, ≥ 3 calls" badge rule keeps farming pointless.
 
 ---
 
 ## 12. Compliance and the US rule
 
 - **No trading, for anyone, anywhere.** No buy, sell or swap buttons, no links to exchanges or DEXs, no prices presented as tradeable quotes. The holder tier only **reads** a balance the user already has.
-- **Not a betting product:** free to enter (gas sponsored), no stake, no cash or transferable prize; badges are soulbound and have no value; skill-based scoring (+1/-1).
+- **Not a betting product:** free to enter (the only cost is network gas, paid to Base, not to us), no stake, no cash or transferable prize; badges are soulbound and have no value; skill-based scoring (+1/-1).
 - **US users:** they may view and play the free game; nothing on NextOpen lets anyone trade. Copy on the holder chip: "Coinbase tokenized stocks are not available to US persons. NextOpen does not sell or trade them." README section "No trading, by design".
 - No affiliation claims: "Independent app. Not affiliated with or endorsed by Coinbase, Chainlink, or any listed company." No company logos. Not investment advice.
 
@@ -340,8 +339,8 @@ Six winners in this exact shape (a consumer stock or onchain game loop) from `re
 ## 13. Repo, environments and secrets
 
 - Repo: `ohjay-official/nextopen` (renamed from `stocksmaxxing-2026`), public from 1 Dec, MIT. Layout: `/app` (Next.js), `/contracts` (Foundry), `/docs` (`spec.md` = this file, `brief.md`, `tasks.md`, `demo-script.md`, `submission-draft.md`, `RUNSHEET.md`, `review.md`, `bip-posts.md`).
-- Env var **names** (values only in Vercel settings, never in chat, repo or screenshots): `NEXT_PUBLIC_CHAIN_ID`, `NEXT_PUBLIC_NEXTOPEN_ADDRESS`, `NEXT_PUBLIC_BADGE_ADDRESS`, `NEXT_PUBLIC_BUILDER_CODE`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_OWNER_ADDRESS`, `CDP_PAYMASTER_URL` (secret), `BASE_RPC_URL` (secret), `BASE_RPC_FALLBACK_URL`.
-- Wallets: **one burner** smart wallet (Oh-Jay's passkey) = contract owner + his own player account. Funded with at most $10 (ETH for any unsponsored admin tx + about $1 of one stock token, e.g. NVDAc, bought by him for the holder test; NextOpen itself never sells it). His personal wallet is never connected. I never see a seed phrase or key.
+- Env var **names** (values only in Vercel settings, never in chat, repo or screenshots): `NEXT_PUBLIC_CHAIN_ID`, `NEXT_PUBLIC_NEXTOPEN_ADDRESS`, `NEXT_PUBLIC_BADGE_ADDRESS`, `NEXT_PUBLIC_BUILDER_CODE`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_OWNER_ADDRESS`, `BASE_RPC_URL` (optional, secret), `BASE_RPC_FALLBACK_URL`.
+- Wallets: **one burner** smart wallet (Oh-Jay's passkey) = contract owner + his own player account. Funded with at most $10 (ETH for gas on his own calls and owner txs + about $1 of one stock token, e.g. NVDAc, bought by him for the holder test; NextOpen itself never sells it). His personal wallet is never connected. I never see a seed phrase or key.
 
 ---
 
@@ -349,13 +348,13 @@ Six winners in this exact shape (a consumer stock or onchain game loop) from `re
 
 | Risk | Likelihood | Mitigation / fallback |
 |---|---|---|
-| CDP paymaster needs a card or the free credits run out | Medium | Global cap $2/day; apply for Base Gasless credits on 28 Nov (Oh-Jay submits); fallback = users pay about $0.01 themselves with a clear message. If the CDP signup itself asks for a card, we skip sponsorship rather than spend |
+| No gas sponsorship (CDP signup blocked by a captcha, decided 2 Dec) | Accepted | Players pay about $0.005 of Base gas per call; the UI explains it when a wallet has no ETH. Nothing in the rules requires sponsored gas |
 | Low traction (late solo start, 200+ teams) | High | Mainnet on Dec 3, daily cards, daily BIP, listing on Base Dashboard; judges see honest live counts |
 | Feed or Base behaviour changes (pauses, new phase id) | Low | Phase-aware proofs, stale and multiplier void rules, admin emergency void |
 | Corporate action during 3 to 11 Dec | Low | Multiplier-changed void + admin void; UI shows "void, corporate action" |
 | B20 precompiles break fork tests | Certain | Mock in tests; real mainnet smoke test on Dec 3 with Oh-Jay's ~$1 stock token |
 | Passkey fails in the X in-app browser | High | "Open in browser" prompt (§6) |
-| Sybil wallets farming the Open board | Medium | +1/-1 scoring (random guessing averages 0), ≥ 3 calls and score > 0 for a badge, per-user paymaster caps, Holders board needs real money |
+| Sybil wallets farming the Open board | Medium | +1/-1 scoring (random guessing averages 0), ≥ 3 calls and score > 0 for a badge, Holders board needs real money |
 | Regulators reading it as a prediction market | Low-Medium | No stake, no prize value, no trading, copy in §12, soulbound badge |
 | Owner burner lost (phone lost or passkey gone) | Low | Passkey synced to his phone account; `Ownable2Step` lets him move ownership to a second burner if needed |
 | Push access to GitHub from the box | Certain blocker today | Oh-Jay approves a `gh` device login once on 28 Nov (§19) |
@@ -371,7 +370,7 @@ Six winners in this exact shape (a consumer stock or onchain game loop) from `re
 - Oh-Jay narrates in his own voice; no AI voice. Phone screen recording, then captions. **Product on screen by 0:05. Total ≤ 2:15.** A 60-second cut is also recorded.
 - Shot outline (full `docs/demo-script.md` written Dec 6):
   - 0:00 to 0:10: the board already on screen; "Every weekday, call a stock up or down before the bell. Free. Settled onchain."
-  - 0:10 to 0:35: passkey sign-in, ▲ NVDA, one tap, $0 gas.
+  - 0:10 to 0:35: passkey sign-in, ▲ NVDA, one tap, a fraction of a cent of gas.
   - 0:35 to 1:00: 4:00 PM Lagos: reveal, ✓, the Basescan settle tx, Chainlink round.
   - 1:00 to 1:20: holder tier: his ~$1 NVDAc gives "Verified holder"; after he moves it to another of his wallets, the next call shows "Open" (official idea 1.3: lose eligibility after selling).
   - 1:20 to 1:40: streak card posted on X; badge claim.
@@ -388,7 +387,7 @@ Format per the workflow skill. "Me" = Grok Bot on the box. Every card: test firs
 ### Pre-window (Oh-Jay busy with BuildHybridAI; his asks total about 35 min)
 
 **Sat 28 Nov**
-- **T0 Setup (Oh-Jay, ~25 min, phone):** rename the repo to `nextopen`; approve my `gh` device login (code on screen); import the repo in Vercel (`oh-jay-s-projects`, project `nextopen`); sign up for CDP (email + phone) and create a Paymaster + Node key, pasting both URLs only into Vercel env vars; register the project on Base Dashboard and paste the Builder Code into Vercel env. Done when: I can push to the repo and the env var names show as present (true/false only, never values). The burner is created right after T1 (below).
+- **T0 Setup (Oh-Jay, ~25 min, phone):** rename the repo to `nextopen`; approve my `gh` device login (code on screen); import the repo in Vercel (`oh-jay-s-projects`, project `nextopen`); register the project on Base Dashboard and paste the Builder Code into Vercel env. Done when: I can push to the repo and the env var names show as present (true/false only, never values). The burner is created right after T1 (below).
 - **T1 Skeleton (me):** Next.js + wagmi + Base Account connector, placeholder board with the 12 stocks reading live `latestRoundData` and `updatedAt`, `/how-it-works`, `/privacy`, 404, `docs/` moved into the repo. Done when: `nextopen.vercel.app` shows 12 live prices and "updated X ago" on a phone. Commit `T1: skeleton live`. Then Oh-Jay taps "Sign in with Base" there and picks **create a new account with a new passkey** (not any existing Coinbase account), which makes the burner; he sends me only its public address.
 - BIP post #1 drafted (§17).
 
@@ -402,8 +401,8 @@ Format per the workflow skill. "Me" = Grok Bot on the box. Every card: test firs
 ### Build window
 
 **Tue 1 Dec**
-- **T5 Sepolia rehearsal:** mock feed + mock token contracts for Sepolia; `/admin/deploy` page (CREATE2 from the smart wallet). **Oh-Jay: 2 taps** to deploy on Sepolia (sponsored, so no Sepolia ETH needed). Done when: the Sepolia addresses are in env and the admin page reads the owner correctly. Risky = yes (deploy), so he signs.
-- **T6 Call flow UI:** stock picker (top 5 + More), ▲▼, lock screen, `useSendCalls` + paymaster proxy + Builder Code. Done when: a Sepolia call from a phone shows on Basescan Sepolia with the `8021` suffix.
+- **T5 Sepolia rehearsal:** mock feed + mock token contracts for Sepolia; `/admin/deploy` page (CREATE2 from the smart wallet). **Oh-Jay: 2 taps** to deploy on Sepolia (the throwaway deployer key funds the Sepolia deploy; test ETH from a no-login faucet). Done when: the Sepolia addresses are in env and the admin page reads the owner correctly. Risky = yes (deploy), so he signs.
+- **T6 Call flow UI:** stock picker (top 5 + More), ▲▼, lock screen, `useSendCalls` + Builder Code. Done when: a Sepolia call from a phone shows on Basescan Sepolia with the `8021` suffix.
 - Repo goes public. **Check-in 1 (5 min):** Oh-Jay makes one call on the preview URL.
 
 **Wed 2 Dec**
@@ -411,7 +410,7 @@ Format per the workflow skill. "Me" = Grok Bot on the box. Every card: test firs
 - Review passes 3 to 4 (math, adversarial) + a fresh-session final review of the contracts. Fix, retest.
 
 **Thu 3 Dec: MAINNET**
-- **T8 Mainnet deploy (Oh-Jay: 2 taps before 2:00 PM):** deploy `NextOpen` + `NextOpenBadge` from the burner; I verify on Sourcify/Blockscout; CDP mainnet policy allowlists the 5 functions. Smoke test: Oh-Jay holds ~$1 NVDAc in the burner and makes the first mainnet call (Verified holder). Done when: the call tx is on Basescan, then at 4:00 PM it settles against the real feed, the result shows, and the card renders. **This is the full loop.** Risky = yes.
+- **T8 Mainnet deploy (Oh-Jay: 2 taps before 2:00 PM):** deploy `NextOpen` + `NextOpenBadge` from the burner; I verify on Sourcify/Blockscout. Smoke test: Oh-Jay holds ~$1 NVDAc in the burner and makes the first mainnet call (Verified holder). Done when: the call tx is on Basescan, then at 4:00 PM it settles against the real feed, the result shows, and the card renders. **This is the full loop.** Risky = yes.
 - **T9 Streak card + share page.** Done when: pasting the `/c/` link into X shows the card preview.
 - Rough backup demo recorded by me (no-wallet screens) + Oh-Jay's 30-second phone clip.
 
@@ -457,7 +456,7 @@ Tone: Oh-Jay's voice, casual, one screenshot or clip each, tag @buildonbase, #St
 1. **Sat 28 Nov:** "Day 1 of building NextOpen for #StocksMaxxing @buildonbase. Free daily game: call a stock up or down before the opening bell, settled onchain by Chainlink on Base. No trading, no betting. Building it in public every day till Dec 12. [screenshot: 12 live feed prices]"
 2. **Sun 29 Nov:** "Day 2. Learnt something wild: Coinbase stock prices on Base only update when they move 0.5%, and they freeze on holidays. So NextOpen settles 30 mins after the bell, and on Thanksgiving it proves nobody traded and voids the round. @buildonbase [screenshot: Thanksgiving 0/12 chart]"
 3. **Mon 30 Nov:** "Day 3. The contract can't be cheated on timing: you lock before the bell, and the result is proven against Chainlink's own round history. Anyone can settle it, no admin needed. Tests green on a Base mainnet fork. @buildonbase [screenshot: forge test]"
-4. **Tue 1 Dec:** "Day 4. First call made from my phone. Sign in with a passkey, tap up, done, $0 gas. Testnet for now, mainnet Thursday. @buildonbase [clip: 8-sec call]"
+4. **Tue 1 Dec:** "Day 4. First call made from my phone. Sign in with a passkey, tap up, done, a fraction of a cent of gas. Testnet for now, mainnet Thursday. @buildonbase [clip: 8-sec call]"
 5. **Wed 2 Dec:** "Day 5. Leaderboards live. +1 if you're right, -1 if you're wrong, so spamming random calls gets you nowhere. Holders of real Coinbase stock tokens get their own board. @buildonbase [screenshot]"
 6. **Thu 3 Dec:** "Day 6. NextOpen is LIVE on Base mainnet. First real call: NVDA up. Results at 4pm Lagos, 10am New York. Free to play: [link] @buildonbase [screenshot: Basescan tx]"
 7. **Fri 4 Dec:** "Day 7. First results settled onchain against Chainlink. [N] players, [N] calls on day one. My streak card: [card] Come and beat me @buildonbase"
@@ -487,9 +486,7 @@ Tone: Oh-Jay's voice, casual, one screenshot or clip each, tag @buildonbase, #St
 | Sat 28 Nov | Approve my `gh` login on the box (enter the device code on github.com/login/device) so I can push | 2 min |
 | Sat 28 Nov | Import the repo into Vercel `oh-jay-s-projects` as project `nextopen` | 3 min |
 | Sat 28 Nov (after T1 is live) | Create the burner: tap "Sign in with Base" on nextopen.vercel.app and choose **create a new account / new passkey**, never his existing Coinbase account; send me its **public address** only | 3 min |
-| Sat 28 Nov | Sign up for Coinbase Developer Platform (email + phone, no KYC per Coinbase), create Paymaster + Node; paste the URLs into Vercel env only. If it asks for a card, stop and tell me (we skip sponsorship) | 10 min |
 | Sat 28 Nov | Register the project on Base Dashboard (dashboard.base.org), paste the Builder Code into Vercel env | 5 min |
-| Sat 28 Nov | Say yes or no to me submitting the Base Gasless credits form for him (it's a submission in his name) | 1 min |
 | By Wed 2 Dec | Fund the burner with **≤ $10**: about $2 of ETH on Base + about $1 of NVDAc (or any of the 12) bought by him on a venue available to him in Nigeria | 15 min |
 | Tue 1 Dec | Sign the Sepolia rehearsal deploy (2 taps) | 2 min |
 | Thu 3 Dec, before 2 PM | Sign the mainnet deploy (2 taps) + make the first real call | 5 min |

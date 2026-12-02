@@ -41,8 +41,7 @@ Nothing of value. NextOpen holds no ETH and no tokens and has no payable functio
 | Badge transfer or sale | `_update` reverts for any transfer; `setApprovalForAll` reverts | `test_revert_transfersAndApprovals`, e2e |
 | Badge claim by someone else | Leaf is `(msg.sender, id)`; the claimer is always the winner | `test_revert_badProofOrWrongAccount`, `testFuzz_onlyTreeMembersClaim` |
 | Wrong Merkle root published | Roots are computed only from onchain data by `/api/badge`, which also recomputes and flags a mismatch ("Claims paused") | e2e `rootMatches` |
-| Paymaster abuse through `/api/paymaster` | Proxy forwards only `pm_getPaymasterStubData` and `pm_getPaymasterData`; the CDP policy allowlists only the game's functions with per-user and global caps (set in the CDP portal, see HANDOFF.md) | manual |
-| Leaked secrets | `CDP_PAYMASTER_URL` and `BASE_RPC_URL` are server-only; nothing secret ships to the browser; repo scanned for the testnet key before each commit | manual |
+| Leaked secrets | `BASE_RPC_URL` (optional) is server-only; nothing secret ships to the browser; repo scanned for the testnet key before each commit | manual |
 
 ## Accepted limits
 

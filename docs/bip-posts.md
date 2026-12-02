@@ -38,7 +38,7 @@ Characters: 252
 Characters: 152
 
 ```text
-"Day 4. First call made from my phone. Sign in with a passkey, tap up, done, $0 gas. Testnet for now, mainnet Thursday. @buildonbase [clip: 8-sec call]"
+"Day 4. First call made from my phone. Sign in with a passkey, tap up, done, a fraction of a cent of gas. Testnet for now, mainnet Thursday. @buildonbase [clip: 8-sec call]"
 ```
 
 ## 5. Wed 2 Dec

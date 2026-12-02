@@ -4,28 +4,28 @@
 
 **Call the opening bell. Free daily stock calls on Base, settled onchain by Coinbase's Chainlink feeds.**
 
-Tap up or down on NVDA (or 11 other US stocks) before 9:30 AM New York. Thirty minutes after the bell, the contract reads Coinbase's own Chainlink price feed on Base and scores you +1 or -1. No stake, no trading, no seed phrase: a passkey and one tap with gas paid for you.
+Tap up or down on NVDA (or 11 other US stocks) before 9:30 AM New York. Thirty minutes after the bell, the contract reads Coinbase's own Chainlink price feed on Base and scores you +1 or -1. No stake, no trading, no seed phrase: a passkey and one tap. You pay only Base network gas, a fraction of a cent per call.
 
-**For judges:** open the live site, tap ▲ on NVDA, tap **Lock 1 call · $0 gas**, sign in with a passkey. After 4:00 PM Lagos (10:00 AM New York) your result is on /results and on the leaderboard. `TBD-post-build: live mainnet link and contract addresses after Thu 3 Dec.`
+**For judges:** open the live site, tap ▲ on NVDA, tap **Lock 1 call**, sign in with a passkey (you need a few cents of ETH on Base for network gas). After 4:00 PM Lagos (10:00 AM New York) your result is on /results and on the leaderboard. `TBD-post-build: live mainnet link and contract addresses after Thu 3 Dec.`
 
 | Link | What it takes |
 |---|---|
-| [Play It](#play-it) | A phone browser. No wallet, no app, no ETH |
+| [Play It](#play-it) | A phone browser and a few cents of ETH on Base for gas. No app, no seed phrase |
 | [Check It Yourself](#check-it-yourself) | Foundry + Node 20. No keys, no wallet, no faucet |
 | [How Base Is Used](#how-base-is-used) | Reading |
 | [Built During Stocks Maxxing](#built-during-stocks-maxxing) | Reading |
 
 ## Play It
 
-You use the real game on Base mainnet. You don't need a wallet, ETH, an app or a signup.
+You use the real game on Base mainnet. You don't need an app, a seed phrase or a signup. The game is free to enter (no stake, no fee to NextOpen); the only cost is Base network gas, a fraction of a cent per call, paid from your own wallet.
 
 1. Open `TBD-post-build: https://nextopen.vercel.app` on your phone (Safari or Chrome). You see **Next bell**, a countdown and five stocks with live prices.
-2. Tap the up arrow next to **NVDA**. The bottom button changes to **Lock 1 call · $0 gas**.
-3. Tap it, then **Sign in with Base** and create a passkey. One confirmation, no gas.
+2. Tap the up arrow next to **NVDA**. The bottom button changes to **Lock 1 call**.
+3. Tap it, then **Sign in with Base** and create a passkey. One confirmation. Send a few cents of ETH on Base to your new address first if the wallet says it has no gas.
 4. You see **Locked**: your call, its price and the result time in your local time.
 5. After the result time, open **Results**. Right is +1, wrong -1, unchanged 0.
 
-What you just did: one onchain transaction that also settled any earlier sessions that were due, paid by the app's gas sponsor, carrying NextOpen's Base Builder Code.
+What you just did: one onchain transaction that also settled any earlier sessions that were due, paid for with your own Base gas (a fraction of a cent), carrying NextOpen's Base Builder Code.
 
 ## No Trading, by Design
 
@@ -72,7 +72,7 @@ Where others are stronger: Brail Market and StockRip have been live longer; Stoc
 | `NextOpen.sol`: calls, permissionless settle, open proof, closed-day void, stale and split voids, holder tier, owner limits | Done, 57 unit/fuzz/invariant tests + 3 mainnet fork tests |
 | `NextOpenBadge.sol`: soulbound ERC-1155, Merkle claim, onchain SVG | Done, tested |
 | App: board, results, Open and Holders leaderboards, my streak, share page with streak card, badges, how it works, privacy, owner tools, phone deploy | Done, builds; runs against live mainnet prices before deploy |
-| Passkey sign-in (Base Account), batched one-tap calls, paymaster proxy, Builder Code suffix | Done in code; needs the CDP and Builder Code keys (see [`HANDOFF.md`](HANDOFF.md)) |
+| Passkey sign-in (Base Account), batched one-tap calls, Builder Code suffix | Done in code; needs the Builder Code (see [`HANDOFF.md`](HANDOFF.md)) |
 | Base Sepolia testnet deploy | Waiting for test ETH. The local rehearsal on a Sepolia fork passes |
 | Base mainnet deploy | Planned Thu 3 Dec 2026 |
 
@@ -134,13 +134,13 @@ Real screens of the app running before the contracts are deployed (live Base mai
 - **Coinbase's Chainlink stock feeds on Base** (`latestRoundData`, `getRoundData`, phase-aware round ids): price at call and at result. 12 feeds listed in [`contracts/script/NextOpenConfig.sol`](contracts/script/NextOpenConfig.sol), checked by `test_fork_liveFeedsMatchConfig`.
 - **Coinbase B20 stock tokens** (`balanceOf`, `multiplier`): the holder tier and the split void.
 - **Base Account** (`@base-org/account`, "Sign in with Base" passkey smart wallet) through wagmi's `baseAccount` connector.
-- **EIP-5792 `wallet_sendCalls`** with the `paymasterService` capability (ERC-7677 proxy at [`/api/paymaster`](app/src/app/api/paymaster/route.ts) forwarding only `pm_getPaymasterStubData` and `pm_getPaymasterData` to the CDP Paymaster) and the `dataSuffix` capability.
+- **EIP-5792 `wallet_sendCalls`** with the `dataSuffix` capability: settle and call batch into one confirmation, carrying the Builder Code.
 - **Base Builder Codes (ERC-8021)** via `ox/erc8021` `Attribution.toDataSuffix` on every write ([`attribution.ts`](app/src/lib/attribution.ts)).
 - **CREATE2 deployer** `0x4e59b44847b379578588920cA78FbF26c0B4956C` so the owner deploys from a passkey wallet on a phone ([`/admin/deploy`](app/src/app/admin/deploy/page.tsx)).
 
 ## Privacy
 
-Public onchain by design: your address, each call and its result. Nothing else is stored: no accounts, emails, analytics or database. Vercel sees request IPs; Coinbase Developer Platform sees the transactions it sponsors. Full page: [`/privacy`](app/src/app/privacy/page.tsx).
+Public onchain by design: your address, each call and its result. Nothing else is stored: no accounts, emails, analytics or database. Vercel sees request IPs. Full page: [`/privacy`](app/src/app/privacy/page.tsx).
 
 ## Security
 
@@ -156,7 +156,7 @@ cp ../.env.example .env.local   # fill in what you need; everything is optional 
 pnpm dev
 ```
 
-Without contract addresses the board shows live mainnet prices and the game is closed. Without `CDP_PAYMASTER_URL` players pay their own gas. Without `NEXT_PUBLIC_BUILDER_CODE` no attribution suffix is added.
+Without contract addresses the board shows live mainnet prices and the game is closed. Players always pay their own gas (there is no paymaster). Without `NEXT_PUBLIC_BUILDER_CODE` no attribution suffix is added.
 
 | Path | What it holds |
 |---|---|
@@ -179,7 +179,7 @@ Without contract addresses the board shows live mainnet prices and the game is c
 | Contracts | Solidity 0.8.28, Foundry 1.10.1, OpenZeppelin Contracts 5.4.0 |
 | App runtime | Next.js 16.4.6, React 19.3.1, wagmi 3.7.11, viem 2.58.8, @base-org/account 2.6.0, ox 1.9.1, @tanstack/react-query 5.108.4, @openzeppelin/merkle-tree 1.0.8 |
 | Development | TypeScript 5.9.3, Tailwind CSS 4.3.5, Vitest 5.1.2 |
-| Services | Base mainnet, Coinbase Chainlink feeds, CDP Paymaster and Node, Vercel Hobby |
+| Services | Base mainnet, Coinbase Chainlink feeds, Vercel Hobby |
 
 ## License
 
