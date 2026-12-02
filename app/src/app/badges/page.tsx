@@ -76,7 +76,7 @@ function TierCard({ t, final, me }: { t: Tier; final: boolean; me?: string }) {
               onClick={() => send([{ to: BADGE_ADDRESS!, data: encodeFunctionData({ abi: nextOpenBadgeAbi, functionName: "claim", args: [BigInt(t.id), t.proof!] }) }])}
               className="mt-3 h-11 rounded-lg bg-fg px-4 text-[15px] font-medium text-ink-1"
             >
-              {state.phase === "pending" || state.phase === "confirm" ? "Claiming…" : "Claim your badge · $0 gas"}
+              {state.phase === "pending" || state.phase === "confirm" ? "Claiming…" : "Claim your badge"}
             </button>
           )}
           {state.phase === "done" && state.txHash && <a className="mt-2 inline-flex items-center gap-1 text-[14px] text-fg-2" href={`${EXPLORER}/tx/${state.txHash}`} target="_blank" rel="noreferrer">Minted · Basescan <ExternalLink size={14} strokeWidth={1.5} aria-hidden /></a>}

@@ -34,7 +34,7 @@ export default function ResultsPage() {
       <PageTitle sub="The price 30 minutes after the bell, read from Coinbase's Chainlink feed onchain, compared with your price when you called.">Results</PageTitle>
       {data.totals.readyToSettle > 0 && (
         <Card className="mb-4">
-          <p className="text-[14px]">{data.totals.readyToSettle} result{data.totals.readyToSettle > 1 ? "s are" : " is"} ready to settle. Anyone can do it, gas is on us.</p>
+          <p className="text-[14px]">{data.totals.readyToSettle} result{data.totals.readyToSettle > 1 ? "s are" : " is"} ready to settle. Anyone can settle them, and you pay only a cent or so of Base gas.</p>
           <button type="button" onClick={settleNow} disabled={state.phase === "confirm" || state.phase === "pending"} className="mt-3 h-11 rounded-lg bg-fg px-4 text-[15px] font-medium text-ink-1 disabled:opacity-50">
             {state.phase === "pending" ? "Settling…" : "Settle results"}
           </button>

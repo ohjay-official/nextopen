@@ -7,8 +7,7 @@ const ROWS: [string, string][] = [
   ["What we read, never store", "Your public stock-token balance, once, at the moment you call, to decide the holder tier."],
   ["What we don't collect", "No accounts, emails, names, phone numbers, analytics trackers or advertising cookies. No database. Your wallet's connection state stays in your own browser."],
   ["Vercel (hosting)", "Sees your IP address and request logs, like any website host."],
-  ["Coinbase Developer Platform", "Sees the transactions it pays gas for (free gas), and the RPC requests the app makes to read the chain."],
-  ["Your wallet (Base Account)", "Runs on Coinbase's keys.coinbase.com with your passkey. NextOpen never sees your passkey or any key."],
+    ["Your wallet (Base Account)", "Runs on Coinbase's keys.coinbase.com with your passkey. NextOpen never sees your passkey or any key."],
 ];
 
 export default function Privacy() {

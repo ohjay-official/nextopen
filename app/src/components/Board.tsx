@@ -22,7 +22,6 @@ export function Board() {
   const [more, setMore] = useState(false);
   const { state: tx, send, reset } = useSend();
   const [lastHints, setLastHints] = useState(0);
-  const [lastCalls, setLastCalls] = useState<TxCall[]>([]);
 
   const called = useMemo(() => new Map((data?.player?.calledNext ?? []).map((c) => [c.stockId, c])), [data?.player?.calledNext]);
   const count = Object.keys(picks).length;
@@ -61,7 +60,6 @@ export function Board() {
       ...hints.calls,
       { to: NEXTOPEN_ADDRESS, data: encodeFunctionData({ abi: nextOpenAbi, functionName: "callMany", args: [ids, ups, holderId] }) },
     ];
-    setLastCalls(calls);
     const res = await send(calls);
     if (res.ok) {
       setPicks({});
@@ -131,10 +129,7 @@ export function Board() {
       {/* sticky primary action (outside .rise: a transformed ancestor would trap position:fixed) */}
       <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-20 bg-gradient-to-t from-ink-1 from-70% to-transparent px-4 pb-3 pt-6">
         <div className="mx-auto max-w-[528px]">
-          <TxStatus tx={tx} reset={reset} reveals={lastHints} onPayGas={async () => {
-            const res = await send(lastCalls, { sponsored: false });
-            if (res.ok) { setPicks({}); refetch(); }
-          }} />
+          <TxStatus tx={tx} reset={reset} reveals={lastHints} />
           {tx.phase !== "done" && (
             <button
               type="button"
@@ -143,7 +138,7 @@ export function Board() {
               className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-fg text-[16px] font-medium text-ink-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] transition-[transform,opacity] active:scale-[0.98] disabled:bg-ink-3 disabled:text-fg-3 disabled:shadow-none"
             >
               <Lock size={18} strokeWidth={1.5} aria-hidden />
-              {!live ? "Game opens on Base mainnet soon" : tx.phase === "connecting" ? "Opening passkey…" : tx.phase === "confirm" ? "Confirm in your wallet…" : tx.phase === "pending" ? "Locking onchain…" : count === 0 ? "Pick up or down on a stock" : `Lock ${count} call${count > 1 ? "s" : ""} · $0 gas`}
+              {!live ? "Game opens on Base mainnet soon" : tx.phase === "connecting" ? "Opening passkey…" : tx.phase === "confirm" ? "Confirm in your wallet…" : tx.phase === "pending" ? "Locking onchain…" : count === 0 ? "Pick up or down on a stock" : `Lock ${count} call${count > 1 ? "s" : ""}`}
             </button>
           )}
         </div>
@@ -225,7 +220,7 @@ function HolderNote({ holder, connected }: { holder?: { symbol: string; valueUsd
   );
 }
 
-function TxStatus({ tx, reset, reveals, onPayGas }: { tx: ReturnType<typeof useSend>["state"]; reset: () => void; reveals: number; onPayGas: () => void }) {
+function TxStatus({ tx, reset, reveals }: { tx: ReturnType<typeof useSend>["state"]; reset: () => void; reveals: number }) {
   if (tx.phase === "done") {
     return (
       <div className="rise rounded-xl border border-line-strong bg-ink-2 p-4 text-[14px]">
@@ -247,10 +242,8 @@ function TxStatus({ tx, reset, reveals, onPayGas }: { tx: ReturnType<typeof useS
     return (
       <div role="alert" className="mb-2 rounded-xl border border-down/40 bg-ink-2 p-4 text-[14px]">
         <p>{tx.message}</p>
-        {tx.canPayGas && <p className="mt-1 text-fg-2">You can pay about $0.01 of ETH yourself, or come back tomorrow.</p>}
         <div className="mt-2 flex gap-4">
-          {tx.canPayGas && <button type="button" onClick={onPayGas} className="text-fg underline underline-offset-4">Pay the gas myself</button>}
-          <button type="button" onClick={reset} className="text-fg-2 underline underline-offset-4">{tx.canPayGas ? "Not now" : "OK"}</button>
+          <button type="button" onClick={reset} className="text-fg-2 underline underline-offset-4">OK</button>
         </div>
       </div>
     );

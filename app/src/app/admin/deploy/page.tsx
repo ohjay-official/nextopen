@@ -21,7 +21,7 @@ export default function DeployPage() {
 
   return (
     <>
-      <PageTitle sub="One tap deploys both contracts to Base mainnet from your Base Account, with you as owner. Needs about $0.50 of ETH on Base in that account (deploys can't use free gas).">Deploy</PageTitle>
+      <PageTitle sub="One tap deploys both contracts to Base mainnet from your Base Account, with you as owner. Needs about $0.50 of ETH on Base in that account.">Deploy</PageTitle>
       {!IS_MAINNET ? (
         <Card><p className="text-[14px] text-fg-2">This page deploys to Base mainnet only. For Base Sepolia, use the Foundry script in contracts/ (it also deploys the mock feeds).</p></Card>
       ) : NEXTOPEN_ADDRESS ? (
@@ -43,7 +43,7 @@ export default function DeployPage() {
                   type="button"
                   disabled={state.phase === "confirm" || state.phase === "pending"}
                   onClick={async () => {
-                    const r = await send([plan.calls[step]], { sponsored: false });
+                    const r = await send([plan.calls[step]]);
                     if (r.ok) { gameCode.refetch(); badgeCode.refetch(); }
                   }}
                   className="h-12 w-full rounded-xl bg-fg text-[15px] font-medium text-ink-1 disabled:opacity-50"

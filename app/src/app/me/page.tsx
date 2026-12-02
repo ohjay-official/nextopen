@@ -17,7 +17,7 @@ export default function MePage() {
         <PlayerStats address={address} own />
       ) : (
         <div className="space-y-4">
-          <Empty title="Sign in to see your streak" body="Sign in with Base uses a passkey: no app, no seed phrase, no ETH." />
+          <Empty title="Sign in to see your streak" body="Sign in with Base uses a passkey: no app, no seed phrase." />
           <div className="flex justify-center"><WalletChip /></div>
         </div>
       )}

@@ -67,7 +67,7 @@ export default function AdminPage() {
 
   return (
     <>
-      <PageTitle sub="Every action here is enforced onchain by onlyOwner. Free gas applies.">Owner tools</PageTitle>
+      <PageTitle sub="Every action here is enforced onchain by onlyOwner. You pay the Base gas.">Owner tools</PageTitle>
       <OwnerGate owner={data.owner}>
         <div className="space-y-4">
           {state.phase === "error" && <p role="alert" className="text-[14px] text-down">{state.message} <button className="underline" onClick={reset}>OK</button></p>}
